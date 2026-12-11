@@ -112,11 +112,23 @@
   open();
 
   /* ---- "Remember me": the ED page sends the login here, and asks for it when the app opens again.
-         Only Google Apps Script pages may talk to this bridge. ---- */
+         Only Google Apps Script pages may talk to this bridge, and only the ones inside OUR frame (A5, 2026-12-11):
+         another Apps Script page (in another tab, or one that puts this app inside its own frame) gets no answer. ---- */
   function okOrigin(o) { return /^https:\/\/[a-z0-9-]+-script\.googleusercontent\.com$/.test(o); }
+  function fromOurFrame(w) {
+    try {
+      for (var i = 0; w && i < 6; i++) {            /* the ED page sits 2-3 frames deep inside f */
+        if (w === f.contentWindow) return true;
+        if (w === w.parent) return false;
+        w = w.parent;
+      }
+    } catch (x) {}
+    return false;
+  }
   window.addEventListener('message', function (e) {
     var d = e.data;
-    if (!d || typeof d !== 'object' || !d.ed || !okOrigin(e.origin)) return;
+    if (window.top !== window.self) return;           /* never answer while this app is inside someone else's page */
+    if (!d || typeof d !== 'object' || !d.ed || !okOrigin(e.origin) || !fromOurFrame(e.source)) return;
     try {
       if (d.ed === 'hello') {
         var u = null; try { u = JSON.parse(localStorage.getItem(KEY) || 'null'); } catch (x) {}
