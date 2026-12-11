@@ -1,8 +1,9 @@
 /* DAFH ED app: keeps the app shell (this page and its icons) so the app opens instantly and can say "no internet".
    The ED pages themselves always come live from Google, never from this cache. */
-var CACHE = 'dafh-ed-v5';
+var CACHE = 'dafh-ed-v6';
 var SHELL = ['./', './index.html', './manifest.webmanifest', './app-icon-192.png', './app-icon-512.png',
-             './app-maskable-192.png', './app-maskable-512.png', './app-apple-180.png', './app-favicon-32.png', './install.html'];
+             './app-maskable-192.png', './app-maskable-512.png', './app-apple-180.png', './app-favicon-32.png', './install.html',
+             './splash-end.jpg', './splash-poster.jpg'];
 
 self.addEventListener('install', function (e) {
   e.waitUntil(caches.open(CACHE).then(function (c) { return c.addAll(SHELL); }).then(function () { return self.skipWaiting(); }));
