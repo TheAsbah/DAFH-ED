@@ -27,6 +27,8 @@
   #splash { position: fixed; inset: 0; background: #E5E0D2; z-index: 5; transition: opacity .45s; cursor: pointer; }
   #splash.gone { opacity: 0; pointer-events: none; }
   #sv { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: contain; background: #E5E0D2; }
+  @media (max-aspect-ratio: 1/1) { #sv { height: auto; top: 50%; transform: translateY(-50%);
+    -webkit-mask-image: linear-gradient(to bottom, transparent, #000 18%, #000 82%, transparent); mask-image: linear-gradient(to bottom, transparent, #000 18%, #000 82%, transparent); } }
   #sv::-webkit-media-controls-start-playback-button { display: none !important; -webkit-appearance: none; }
   #sMsg { position: absolute; left: 0; right: 0; bottom: calc(14% + env(safe-area-inset-bottom, 0px)); text-align: center; color: #5b5346; font-size: 15px; }
   #sMsg.wait .dot { display: inline-block; }
