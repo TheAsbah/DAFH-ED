@@ -26,15 +26,14 @@
   /* Opening video (Asbah's logo animation). Paper colour around it so it looks seamless on any screen shape. */
   #splash { position: fixed; inset: 0; background: #E5E0D2; z-index: 5; transition: opacity .45s; cursor: pointer; }
   #splash.gone { opacity: 0; pointer-events: none; }
-  #sv { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: contain; background: #E5E0D2; }
-  @media (max-aspect-ratio: 1/1) { #sv { height: auto; top: 50%; transform: translateY(-50%);
+  #sv, #si { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: contain; background: #E5E0D2; }
+  #si { display: none; }
+  @media (max-aspect-ratio: 1/1) { #sv, #si { height: auto; top: 50%; transform: translateY(-50%);
     -webkit-mask-image: linear-gradient(to bottom, transparent, #000 18%, #000 82%, transparent); mask-image: linear-gradient(to bottom, transparent, #000 18%, #000 82%, transparent); } }
   #sv::-webkit-media-controls-start-playback-button { display: none !important; -webkit-appearance: none; }
   #sMsg { position: absolute; left: 0; right: 0; bottom: calc(14% + env(safe-area-inset-bottom, 0px)); text-align: center; color: #5b5346; font-size: 15px; }
   #sMsg.wait .dot { display: inline-block; }
   #retry { display: none; margin: 10px auto 0; padding: 10px 22px; border: 0; border-radius: 20px; background: #1F3A5F; color: #fff; font-size: 15px; font-weight: bold; }
-  #snd { display: none; position: absolute; right: calc(14px + env(safe-area-inset-right, 0px)); top: calc(14px + env(safe-area-inset-top, 0px));
-         padding: 8px 14px; border: 0; border-radius: 18px; background: rgba(31,58,95,.88); color: #fff; font-size: 14px; }
   .dot { display: none; width: 7px; height: 7px; margin: 0 3px; border-radius: 50%; background: #1F3A5F; animation: b 1s infinite; }
   .dot:nth-child(2) { animation-delay: .15s } .dot:nth-child(3) { animation-delay: .3s }
   @keyframes b { 0%, 80%, 100% { opacity: .25 } 40% { opacity: 1 } }
@@ -52,8 +51,8 @@
 <div id="wrap"><iframe id="f" credentialless title="DAFH ED Doctors" allow="clipboard-write"></iframe></div>
 
 <div id="splash" title="Tap to skip">
-  <video id="sv" src="splash.mp4" poster="splash-poster.jpg" playsinline webkit-playsinline preload="auto"></video>
-  <button id="snd" type="button">&#128264; Sound</button>
+  <video id="sv" poster="splash-poster.jpg" muted playsinline webkit-playsinline preload="none"></video>
+  <img id="si" src="splash-end.jpg" alt="">
   <div id="sMsg"><span class="dot"></span><span class="dot"></span><span class="dot"></span><div id="sTxt"></div><button id="retry" type="button">Retry</button></div>
 </div>
 
@@ -70,28 +69,31 @@
   var EXEC = 'https://script.google.com/macros/s/AKfycbyFnGbEF_qwQvtQdI8HWPMtZnNjpuobWMCs83QQwho-x24oNP7iy33jb0o9bx5psivl/exec';
   var KEY = 'dafhEdUser', f = document.getElementById('f'), sp = document.getElementById('splash');
 
-  /* ---- Opening video: plays with sound where the browser allows it (installed app on Android / PC),
-         otherwise silent with a Sound button (iPhone and most browsers block sound until a tap).
-         It closes once the ED page has loaded and the logo is drawn (7.2 s), or when tapped. ---- */
-  var sv = document.getElementById('sv'), snd = document.getElementById('snd'), sMsg = document.getElementById('sMsg');
-  var loaded = false, drawn = false, closed = false;
+  /* ---- Opening (B3, 2026-12-11): the full drawing video plays only the first time the app opens on this phone,
+         always silent. After that the drawn logo shows for 1 second, and stays only while the ED page is still loading.
+         Tap to skip. ---- */
+  var sv = document.getElementById('sv'), si = document.getElementById('si'), sMsg = document.getElementById('sMsg');
+  var loaded = false, drawn = false, closed = false, SEEN = 'dafhEdSplash', first = true;
+  try { first = !localStorage.getItem(SEEN); } catch (x) {}
   function close() {
     if (closed) return; closed = true; sp.classList.add('gone');
+    try { localStorage.setItem(SEEN, String(Date.now())); } catch (x) {}
     setTimeout(function () { try { sv.pause(); sv.removeAttribute('src'); sv.load(); } catch (x) {} sp.style.display = 'none'; }, 500);
   }
   function tryClose() { if (loaded && drawn) close(); }
   function wait() { if (!closed && !loaded) sMsg.className = 'wait'; }
-  sv.muted = false;
-  var pr = sv.play();
-  if (pr && pr.catch) pr.catch(function () {
-    sv.muted = true; snd.style.display = 'block';
-    var p2 = sv.play(); if (p2 && p2.catch) p2.catch(function () { snd.style.display = 'none'; drawn = true; wait(); tryClose(); });
-  });
-  snd.onclick = function (e) { e.stopPropagation(); sv.muted = false; sv.play(); snd.style.display = 'none'; };
-  sv.addEventListener('timeupdate', function () { if (sv.currentTime >= 7.2 && !drawn) { drawn = true; tryClose(); } });
-  sv.addEventListener('ended', function () { drawn = true; wait(); tryClose(); });
-  sv.addEventListener('error', function () { drawn = true; wait(); tryClose(); });
-  setTimeout(function () { drawn = true; wait(); tryClose(); }, 11000);          /* never hold the app longer than the video */
+  function done() { drawn = true; wait(); tryClose(); }
+  if (first) {
+    sv.muted = true; sv.src = 'splash.mp4';
+    var pr = sv.play(); if (pr && pr.catch) pr.catch(done);
+    sv.addEventListener('timeupdate', function () { if (sv.currentTime >= 7.2 && !drawn) { drawn = true; tryClose(); } });
+    sv.addEventListener('ended', done);
+    sv.addEventListener('error', done);
+    setTimeout(done, 11000);                                                       /* never hold the app longer than the video */
+  } else {
+    sv.style.display = 'none'; si.style.display = 'block';
+    setTimeout(done, 1000);
+  }
   sp.addEventListener('click', function () { drawn = true; if (loaded) close(); else wait(); });
 
   /* ---- Open the ED pages; show "no internet" instead of a blank screen. ---- */
