@@ -1,6 +1,6 @@
 /* DAFH ED app: keeps the app shell (this page and its icons) so the app opens instantly and can say "no internet".
    The ED pages themselves always come live from Google, never from this cache. */
-var CACHE = 'dafh-ed-v2';
+var CACHE = 'dafh-ed-v3';
 var SHELL = ['./', './index.html', './manifest.webmanifest', './icon-192.png', './icon-512.png',
              './maskable-192.png', './maskable-512.png', './apple-touch-icon.png', './favicon-32.png', './install.html'];
 
@@ -17,6 +17,7 @@ self.addEventListener('activate', function (e) {
 self.addEventListener('fetch', function (e) {
   var req = e.request;
   if (req.method !== 'GET' || new URL(req.url).origin !== self.location.origin) return;   // Google pages: straight to the network
+  if (/\.mp4$/.test(new URL(req.url).pathname) || req.headers.has('range')) return;      // videos: let the browser stream them
   e.respondWith(fetch(req).then(function (res) {                                          // network first: updates show at once
     var copy = res.clone();
     caches.open(CACHE).then(function (c) { c.put(req, copy); });

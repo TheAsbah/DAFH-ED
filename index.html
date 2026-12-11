@@ -23,13 +23,17 @@
   #wrap { position: fixed; top: env(safe-area-inset-top, 0px); left: env(safe-area-inset-left, 0px);
           right: env(safe-area-inset-right, 0px); bottom: 0; background: #F5F3EE; }
   #f { display: block; width: 100%; height: 100%; border: 0; background: #F5F3EE; }
-  #splash { position: fixed; inset: 0; display: flex; flex-direction: column; align-items: center; justify-content: center;
-            gap: 18px; background: #1F3A5F; color: #E9D9B4; font-size: 15px; z-index: 5; transition: opacity .35s; }
-  #splash img { width: 112px; height: 112px; border-radius: 24px; box-shadow: 0 6px 24px rgba(0,0,0,.25); }
+  /* Opening video (Asbah's logo animation). Paper colour around it so it looks seamless on any screen shape. */
+  #splash { position: fixed; inset: 0; background: #E5E0D2; z-index: 5; transition: opacity .45s; cursor: pointer; }
   #splash.gone { opacity: 0; pointer-events: none; }
-  #splash button { display: none; margin-top: 4px; padding: 10px 22px; border: 0; border-radius: 20px; background: #D2B06A;
-                   color: #1F3A5F; font-size: 15px; font-weight: bold; }
-  .dot { display: inline-block; width: 7px; height: 7px; margin: 0 3px; border-radius: 50%; background: #D2B06A; animation: b 1s infinite; }
+  #sv { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: contain; background: #E5E0D2; }
+  #sv::-webkit-media-controls-start-playback-button { display: none !important; -webkit-appearance: none; }
+  #sMsg { position: absolute; left: 0; right: 0; bottom: calc(14% + env(safe-area-inset-bottom, 0px)); text-align: center; color: #5b5346; font-size: 15px; }
+  #sMsg.wait .dot { display: inline-block; }
+  #retry { display: none; margin: 10px auto 0; padding: 10px 22px; border: 0; border-radius: 20px; background: #1F3A5F; color: #fff; font-size: 15px; font-weight: bold; }
+  #snd { display: none; position: absolute; right: calc(14px + env(safe-area-inset-right, 0px)); top: calc(14px + env(safe-area-inset-top, 0px));
+         padding: 8px 14px; border: 0; border-radius: 18px; background: rgba(31,58,95,.88); color: #fff; font-size: 14px; }
+  .dot { display: none; width: 7px; height: 7px; margin: 0 3px; border-radius: 50%; background: #1F3A5F; animation: b 1s infinite; }
   .dot:nth-child(2) { animation-delay: .15s } .dot:nth-child(3) { animation-delay: .3s }
   @keyframes b { 0%, 80%, 100% { opacity: .25 } 40% { opacity: 1 } }
   #tip { position: fixed; left: 10px; right: 10px; bottom: calc(10px + env(safe-area-inset-bottom, 0px)); max-width: 480px; margin: 0 auto;
@@ -45,10 +49,10 @@
 <body>
 <div id="wrap"><iframe id="f" credentialless title="DAFH ED Doctors" allow="clipboard-write"></iframe></div>
 
-<div id="splash">
-  <img src="icon-192.png" alt="">
-  <div id="sMsg"><span class="dot"></span><span class="dot"></span><span class="dot"></span></div>
-  <button id="retry" type="button">Retry</button>
+<div id="splash" title="Tap to skip">
+  <video id="sv" src="splash.mp4" poster="splash-poster.jpg" playsinline webkit-playsinline preload="auto"></video>
+  <button id="snd" type="button">&#128264; Sound</button>
+  <div id="sMsg"><span class="dot"></span><span class="dot"></span><span class="dot"></span><div id="sTxt"></div><button id="retry" type="button">Retry</button></div>
 </div>
 
 <div id="tip" role="dialog" aria-label="Install the app">
@@ -64,21 +68,45 @@
   var EXEC = 'https://script.google.com/macros/s/AKfycbyFnGbEF_qwQvtQdI8HWPMtZnNjpuobWMCs83QQwho-x24oNP7iy33jb0o9bx5psivl/exec';
   var KEY = 'dafhEdUser', f = document.getElementById('f'), sp = document.getElementById('splash');
 
+  /* ---- Opening video: plays with sound where the browser allows it (installed app on Android / PC),
+         otherwise silent with a Sound button (iPhone and most browsers block sound until a tap).
+         It closes once the ED page has loaded and the logo is drawn (7.2 s), or when tapped. ---- */
+  var sv = document.getElementById('sv'), snd = document.getElementById('snd'), sMsg = document.getElementById('sMsg');
+  var loaded = false, drawn = false, closed = false;
+  function close() {
+    if (closed) return; closed = true; sp.classList.add('gone');
+    setTimeout(function () { try { sv.pause(); sv.removeAttribute('src'); sv.load(); } catch (x) {} sp.style.display = 'none'; }, 500);
+  }
+  function tryClose() { if (loaded && drawn) close(); }
+  function wait() { if (!closed && !loaded) sMsg.className = 'wait'; }
+  sv.muted = false;
+  var pr = sv.play();
+  if (pr && pr.catch) pr.catch(function () {
+    sv.muted = true; snd.style.display = 'block';
+    var p2 = sv.play(); if (p2 && p2.catch) p2.catch(function () { snd.style.display = 'none'; drawn = true; wait(); tryClose(); });
+  });
+  snd.onclick = function (e) { e.stopPropagation(); sv.muted = false; sv.play(); snd.style.display = 'none'; };
+  sv.addEventListener('timeupdate', function () { if (sv.currentTime >= 7.2 && !drawn) { drawn = true; tryClose(); } });
+  sv.addEventListener('ended', function () { drawn = true; wait(); tryClose(); });
+  sv.addEventListener('error', function () { drawn = true; wait(); tryClose(); });
+  setTimeout(function () { drawn = true; wait(); tryClose(); }, 11000);          /* never hold the app longer than the video */
+  sp.addEventListener('click', function () { drawn = true; if (loaded) close(); else wait(); });
+
   /* ---- Open the ED pages; show "no internet" instead of a blank screen. ---- */
   function open() {
     if (!navigator.onLine) {
-      document.getElementById('sMsg').textContent = 'No internet connection.';
+      document.getElementById('sTxt').textContent = 'No internet connection.';
       document.getElementById('retry').style.display = 'block';
-      sp.classList.remove('gone');
+      sMsg.className = ''; closed = false; sp.style.display = ''; sp.classList.remove('gone');
       return;
     }
-    document.getElementById('sMsg').innerHTML = '<span class="dot"></span><span class="dot"></span><span class="dot"></span>';
+    document.getElementById('sTxt').textContent = '';
     document.getElementById('retry').style.display = 'none';
     f.src = EXEC;
   }
-  f.addEventListener('load', function () { if (f.src) setTimeout(function () { sp.classList.add('gone'); }, 150); });
-  document.getElementById('retry').onclick = open;
-  window.addEventListener('online', function () { if (!sp.classList.contains('gone')) open(); });
+  f.addEventListener('load', function () { if (f.src) { loaded = true; sMsg.className = ''; tryClose(); } });
+  document.getElementById('retry').onclick = function (e) { e.stopPropagation(); open(); };
+  window.addEventListener('online', function () { if (!loaded) open(); });
   open();
 
   /* ---- "Remember me": the ED page sends the login here, and asks for it when the app opens again.
