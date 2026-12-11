@@ -101,7 +101,7 @@
 
   /* ---- Install help: Android / Windows / Mac Chrome & Edge get an Install button; iPhone / iPad get the Share steps. ---- */
   var standalone = (window.matchMedia && matchMedia('(display-mode: standalone)').matches) || navigator.standalone === true;
-  var ua = navigator.userAgent || '', ios = /iPad|iPhone|iPod/.test(ua) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
+  var ua = navigator.userAgent || '', ios = !/Android/.test(ua) && (/iPad|iPhone|iPod/.test(ua) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1));
   var macSafari = !ios && /Macintosh/.test(ua) && /Version\/(1[7-9]|[2-9]\d)/.test(ua) && /Safari/.test(ua) && !/Chrome|Chromium|Edg|Firefox/.test(ua);
   var tip = document.getElementById('tip'), tipT = document.getElementById('tipT'), go = document.getElementById('tipGo'), ask = null;
   function hidden() { try { return Date.now() < +(localStorage.getItem('dafhEdTipOff') || 0); } catch (x) { return false; } }
