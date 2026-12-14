@@ -1,4 +1,4 @@
-# DAFH ED
+# Nobatgy (نوبتجي) – DAFH ED doctors app
 
 Installable app page for the Dar Al Fouad Hospital Emergency Department doctors' web app.
 

@@ -1,8 +1,8 @@
 {
   "id": "./",
-  "name": "DAFH ED Doctors",
-  "short_name": "DAFH ED",
-  "description": "Dar Al Fouad Hospital - Emergency Department: my shifts, preferences, missed fingerprint, shift swap and ambulance trip.",
+  "name": "Nobatgy",
+  "short_name": "Nobatgy",
+  "description": "Nobatgy (نوبتجي) - Dar Al Fouad Hospital - Emergency Department: my shifts, preferences, missed fingerprint, shift swap and ambulance trip.",
   "start_url": "./",
   "scope": "./",
   "display": "standalone",
