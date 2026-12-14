@@ -37,6 +37,16 @@
   .dot { display: none; width: 7px; height: 7px; margin: 0 3px; border-radius: 50%; background: #1F3A5F; animation: b 1s infinite; }
   .dot:nth-child(2) { animation-delay: .15s } .dot:nth-child(3) { animation-delay: .3s }
   @keyframes b { 0%, 80%, 100% { opacity: .25 } 40% { opacity: 1 } }
+  /* Quick view (2026-12-14): the last home page this phone saw, shown at once while Google loads the live one behind it. */
+  #qv { position: fixed; top: env(safe-area-inset-top, 0px); left: env(safe-area-inset-left, 0px); right: env(safe-area-inset-right, 0px);
+        bottom: 0; z-index: 4; background: #F5F3EE; display: none; transition: opacity .2s; }
+  #qv.on { display: block; } #qv.gone { opacity: 0; pointer-events: none; }
+  #qf { display: block; width: 100%; height: 100%; border: 0; background: #F5F3EE; pointer-events: none; }
+  #qc { position: absolute; inset: 0; cursor: pointer; -webkit-tap-highlight-color: transparent; }
+  #qHit { position: absolute; display: none; border-radius: 14px; background: rgba(176,141,60,.18); box-shadow: 0 0 0 2px #B08D3C inset; }
+  #qMsg { position: absolute; left: 50%; bottom: calc(18px + env(safe-area-inset-bottom, 0px)); transform: translateX(-50%); white-space: nowrap;
+          background: rgba(23,55,94,.92); color: #fff; font-size: 13px; padding: 7px 14px; border-radius: 18px; box-shadow: 0 4px 14px rgba(0,0,0,.18); }
+  #qMsg .dot { display: inline-block; background: #E9D9B4; width: 6px; height: 6px; margin: 0 2px; vertical-align: 1px; }
   #tip { position: fixed; left: 10px; right: 10px; bottom: calc(10px + env(safe-area-inset-bottom, 0px)); max-width: 480px; margin: 0 auto;
          display: none; align-items: center; gap: 10px; padding: 10px 12px; background: #1F3A5F; color: #fff; border-radius: 14px;
          box-shadow: 0 6px 24px rgba(0,0,0,.25); font-size: 14px; line-height: 1.35; z-index: 4; }
@@ -48,7 +58,10 @@
 </style>
 </head>
 <body>
-<div id="wrap"><iframe id="f" credentialless title="DAFH ED Doctors" allow="clipboard-write"></iframe></div>
+<div id="wrap"><iframe id="f" name="edf" credentialless title="DAFH ED Doctors" allow="clipboard-write"></iframe></div>
+
+<div id="qv"><iframe id="qf" sandbox="" scrolling="no" tabindex="-1" aria-hidden="true" title=""></iframe><div id="qc"><div id="qHit"></div></div>
+  <div id="qMsg"><span class="dot"></span><span class="dot"></span><span class="dot"></span> <span id="qTxt">Updating</span></div></div>
 
 <div id="splash" title="Tap to skip">
   <video id="sv" poster="splash-poster.jpg" muted playsinline webkit-playsinline preload="none"></video>
@@ -68,6 +81,35 @@
   /* The live ED web app (Google Apps Script). */
   var EXEC = 'https://script.google.com/macros/s/AKfycbyFnGbEF_qwQvtQdI8HWPMtZnNjpuobWMCs83QQwho-x24oNP7iy33jb0o9bx5psivl/exec';
   var KEY = 'dafhEdUser', f = document.getElementById('f'), sp = document.getElementById('splash');
+  var user = null; try { user = JSON.parse(localStorage.getItem(KEY) || 'null'); } catch (x) {}
+  if (!(user && user.id && user.tok)) user = null;
+
+  /* ---- Quick view (Asbah 2026-12-14, faster opening). After the home page shows, the ED page sends a picture of it
+         (its HTML without scripts) and where each tile is. The next time the app opens, that picture shows at once, in a
+         sandboxed frame that can run nothing, while the live page loads behind it. A tile tapped on the picture opens as
+         soon as the live page is ready. Kept only for the doctor who is logged in; removed at log out. ---- */
+  var SNAP = 'dafhEdSnap', qv = document.getElementById('qv'), qc = document.getElementById('qc'), qHit = document.getElementById('qHit');
+  var snap = null, qOn = false, want = null, page = null, quickT = 0;
+  try { snap = JSON.parse(localStorage.getItem(SNAP) || 'null'); } catch (x) {}
+  if (!(snap && user && snap.id === String(user.id) && typeof snap.h === 'string')) snap = null;
+  function quickOff() {
+    if (!qOn) return; qOn = false; clearTimeout(quickT); qv.classList.add('gone');
+    if (want && page) { try { page.w.postMessage({ ed: 'go', p: want }, page.o); } catch (x) {} }
+    want = null;
+    setTimeout(function () { qv.className = ''; document.getElementById('qf').removeAttribute('srcdoc'); }, 250);
+  }
+  if (snap) {
+    document.getElementById('qf').srcdoc = snap.h; qv.className = 'on'; qOn = true;
+    quickT = setTimeout(quickOff, 30000);                                          /* never longer than 30 s */
+    qc.addEventListener('click', function (e) {
+      var r = qv.getBoundingClientRect(), x = e.clientX - r.left, y = e.clientY - r.top, hit = null;
+      if (Math.abs((snap.w || 0) - r.width) <= 2) (snap.t || []).forEach(function (t) { if (x >= t.x && x <= t.x + t.w && y >= t.y && y <= t.y + t.h) hit = t; });
+      if (!hit) return;
+      want = hit.p;
+      qHit.style.cssText = 'display:block;left:' + hit.x + 'px;top:' + hit.y + 'px;width:' + hit.w + 'px;height:' + hit.h + 'px';
+      document.getElementById('qTxt').textContent = 'Opening';
+    });
+  }
 
   /* ---- Opening (B3, 2026-12-11): the full drawing video plays only the first time the app opens on this phone,
          always silent. After that the drawn logo shows for 1 second, and stays only while the ED page is still loading.
@@ -83,7 +125,9 @@
   function tryClose() { if (loaded && drawn) close(); }
   function wait() { if (!closed && !loaded) sMsg.className = 'wait'; }
   function done() { drawn = true; wait(); tryClose(); }
-  if (first) {
+  if (snap) {
+    closed = true; drawn = true; sp.style.display = 'none'; sp.classList.add('gone');
+  } else if (first) {
     sv.muted = true; sv.src = 'splash.mp4';
     var pr = sv.play(); if (pr && pr.catch) pr.catch(done);
     sv.addEventListener('timeupdate', function () { if (sv.currentTime >= 7.2 && !drawn) { drawn = true; tryClose(); } });
@@ -106,9 +150,24 @@
     }
     document.getElementById('sTxt').textContent = '';
     document.getElementById('retry').style.display = 'none';
-    f.src = EXEC;
+    started = true;
+    if (user && !viaGet) {                                  /* 2026-12-14: the login goes in the POST body (never the link), so the */
+      var fm = document.createElement('form');               /* home page comes back with its data in ONE trip to Google            */
+      fm.method = 'post'; fm.action = EXEC; fm.target = 'edf'; fm.style.display = 'none';
+      [['u', user.id], ['t', user.tok]].forEach(function (p) { var i = document.createElement('input'); i.type = 'hidden'; i.name = p[0]; i.value = String(p[1]); fm.appendChild(i); });
+      document.body.appendChild(fm); fm.submit(); document.body.removeChild(fm);
+    } else f.src = EXEC;
   }
-  f.addEventListener('load', function () { if (f.src) { loaded = true; sMsg.className = ''; tryClose(); } });
+  var started = false, viaGet = false, heard = false;
+  f.addEventListener('load', function () {
+    var blank = false; try { blank = f.contentWindow.location.href === 'about:blank'; } catch (x) {}
+    if (!started || blank) return;
+    loaded = true; sMsg.className = ''; tryClose();
+    setTimeout(function () {                                 /* the page never spoke: open it the normal way once */
+      if (heard) return;
+      if (user && !viaGet) { viaGet = true; loaded = false; open(); } else quickOff();
+    }, 8000);
+  });
   document.getElementById('retry').onclick = function (e) { e.stopPropagation(); open(); };
   window.addEventListener('online', function () { if (!loaded) open(); });
   open();
@@ -131,14 +190,24 @@
     var d = e.data;
     if (window.top !== window.self) return;           /* never answer while this app is inside someone else's page */
     if (!d || typeof d !== 'object' || !d.ed || !okOrigin(e.origin) || !fromOurFrame(e.source)) return;
+    heard = true; page = { w: e.source, o: e.origin };
     try {
+      if (d.ed === 'snap') {
+        if (user && String(d.id) === String(user.id) && typeof d.h === 'string' && d.h.length < 800000) {
+          try { localStorage.setItem(SNAP, JSON.stringify({ id: String(d.id), h: d.h, t: Array.isArray(d.t) ? d.t.slice(0, 40) : [], w: +d.w || 0 })); } catch (x) {}
+        }
+        quickOff();
+        return;
+      }
       if (d.ed === 'hello') {
         var u = null; try { u = JSON.parse(localStorage.getItem(KEY) || 'null'); } catch (x) {}
         e.source.postMessage({ ed: 'user', u: u }, e.origin);
       } else if (d.ed === 'save' && d.u && d.u.id && d.u.tok) {
-        localStorage.setItem(KEY, JSON.stringify({ id: String(d.u.id), name: String(d.u.name || ''), tok: String(d.u.tok) }));
+        if (!user || String(user.id) !== String(d.u.id)) localStorage.removeItem(SNAP);   /* another doctor: no old picture */
+        user = { id: String(d.u.id), name: String(d.u.name || ''), tok: String(d.u.tok) };
+        localStorage.setItem(KEY, JSON.stringify(user));
       } else if (d.ed === 'clear') {
-        localStorage.removeItem(KEY);
+        localStorage.removeItem(KEY); localStorage.removeItem(SNAP); user = null; want = null; quickOff();
       }
     } catch (x) {}
   });
