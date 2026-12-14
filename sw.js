@@ -1,9 +1,9 @@
 /* Nobatgy app (DAFH ED): keeps the app shell (this page and its icons) so the app opens instantly and can say "no internet".
    The ED pages themselves always come live from Google, never from this cache. */
-var CACHE = 'dafh-ed-v8';
+var CACHE = 'dafh-ed-v9';
 var SHELL = ['./', './index.html', './manifest.webmanifest', './app-icon-192.png', './app-icon-512.png',
              './app-maskable-192.png', './app-maskable-512.png', './app-apple-180.png', './app-favicon-32.png', './install.html',
-             './nobatgy-splash.svg'];
+             './nobatgy-splash.svg', './nobatgy-splash-en.svg', './asbah-logo-white.svg'];
 
 self.addEventListener('install', function (e) {
   e.waitUntil(caches.open(CACHE).then(function (c) { return c.addAll(SHELL); }).then(function () { return self.skipWaiting(); }));
