@@ -3,13 +3,13 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<title>DAFH ED Doctors</title>
+<title>Nobatgy</title>
 <meta name="description" content="Dar Al Fouad Hospital - Emergency Department doctors' app">
 <meta name="robots" content="noindex, nofollow">
 <meta name="theme-color" content="#FFFFFF">
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-capable" content="yes">
-<meta name="apple-mobile-web-app-title" content="DAFH ED">
+<meta name="apple-mobile-web-app-title" content="Nobatgy">
 <meta name="apple-mobile-web-app-status-bar-style" content="default">
 <meta name="format-detection" content="telephone=no">
 <link rel="manifest" href="manifest.webmanifest">
@@ -58,7 +58,7 @@
 </style>
 </head>
 <body>
-<div id="wrap"><iframe id="f" name="edf" credentialless title="DAFH ED Doctors" allow="clipboard-write"></iframe></div>
+<div id="wrap"><iframe id="f" name="edf" credentialless title="Nobatgy" allow="clipboard-write"></iframe></div>
 
 <div id="qv"><iframe id="qf" sandbox="" scrolling="no" tabindex="-1" aria-hidden="true" title=""></iframe><div id="qc"><div id="qHit"></div></div>
   <div id="qMsg"><span class="dot"></span><span class="dot"></span><span class="dot"></span> <span id="qTxt">Updating</span></div></div>
@@ -223,12 +223,12 @@
     tip.style.display = 'none';
     try { localStorage.setItem('dafhEdTipOff', String(Date.now() + 14 * 864e5)); } catch (x) {}
   };
-  window.addEventListener('beforeinstallprompt', function (e) { e.preventDefault(); ask = e; show('<b>Install DAFH ED</b><br>Open it like an app from your home screen.', true); });
+  window.addEventListener('beforeinstallprompt', function (e) { e.preventDefault(); ask = e; show('<b>Install Nobatgy</b><br>Open it like an app from your home screen.', true); });
   go.onclick = function () { if (!ask) return; ask.prompt(); ask.userChoice.then(function () { ask = null; tip.style.display = 'none'; }); };
   window.addEventListener('appinstalled', function () { tip.style.display = 'none'; });
   setTimeout(function () {
-    if (ios) show('<b>Install DAFH ED:</b> tap <b>Share</b> &#x2191;&#xFE0E; then <b>Add to Home Screen</b>.');
-    else if (macSafari) show('<b>Install DAFH ED:</b> choose <b>File &rsaquo; Add to Dock</b>.');
+    if (ios) show('<b>Install Nobatgy:</b> tap <b>Share</b> &#x2191;&#xFE0E; then <b>Add to Home Screen</b>.');
+    else if (macSafari) show('<b>Install Nobatgy:</b> choose <b>File &rsaquo; Add to Dock</b>.');
   }, 2500);
 
   if ('serviceWorker' in navigator) navigator.serviceWorker.register('sw.js').catch(function () {});
