@@ -3,226 +3,52 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<title>Nobatgy</title>
-<meta name="description" content="Dar Al Fouad Hospital - Emergency Department doctors' app">
+<title>Nobatgy has moved</title>
 <meta name="robots" content="noindex, nofollow">
-<meta name="theme-color" content="#FFFFFF">
-<meta name="mobile-web-app-capable" content="yes">
+<meta name="theme-color" content="#0A192F">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-title" content="Nobatgy">
-<meta name="apple-mobile-web-app-status-bar-style" content="default">
-<meta name="format-detection" content="telephone=no">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="icon" type="image/png" sizes="32x32" href="app-favicon-32.png">
 <link rel="icon" type="image/svg+xml" href="app-icon.svg">
 <link rel="apple-touch-icon" href="app-apple-180.png">
 <style>
-  html, body { margin: 0; height: 100%; background: #FFFFFF; overflow: hidden; -webkit-text-size-adjust: 100%; }
-  body { font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Arial, sans-serif; }
-  /* The ED pages fill the screen, inside the phone's safe area (notch, rounded corners). */
-  #wrap { position: fixed; top: env(safe-area-inset-top, 0px); left: env(safe-area-inset-left, 0px);
-          right: env(safe-area-inset-right, 0px); bottom: 0; background: #F8F9FA; }
-  #f { display: block; width: 100%; height: 100%; border: 0; background: #F8F9FA; }
-  /* Opening screen (2026-12-14, Nobatgy brand): navy, white logo, spinner. Shown about 1 second each time the app opens,
-     and longer only while the first page is still loading. Tap to skip. */
-  #splash { position: fixed; inset: 0; background: #0A192F; z-index: 5; transition: opacity .4s; cursor: pointer;
-            display: flex; flex-direction: column; align-items: center; justify-content: center; }
-  #splash.gone { opacity: 0; pointer-events: none; }
-  /* Asbah's logo at the bottom of the opening screen (Asbah 2026-12-15) */
-  #sAsb { position: absolute; left: 50%; transform: translateX(-50%); bottom: calc(26px + env(safe-area-inset-bottom, 0px)); height: 46px; width: auto; opacity: .9; }
-  #sl { width: min(56vw, 260px); height: auto; display: block; margin-top: -6vh; }
-  #sTag { margin-top: 18px; color: #CBD5E1; font-size: 13px; letter-spacing: 3px; font-weight: 500; }
-  #spin { width: 34px; height: 34px; margin-top: 11vh; border-radius: 50%; border: 3px solid rgba(203,213,225,.22); border-top-color: #CBD5E1;
-          animation: sp .9s linear infinite; box-sizing: border-box; }
-  @keyframes sp { to { transform: rotate(360deg) } }
-  @media (prefers-reduced-motion: reduce) { #spin { animation-duration: 2.4s } }
-  #sMsg { position: absolute; left: 0; right: 0; bottom: calc(10% + env(safe-area-inset-bottom, 0px)); text-align: center; color: #E2E8F0; font-size: 15px; }
-  #retry { display: none; margin: 10px auto 0; padding: 10px 22px; border: 0; border-radius: 20px; background: #fff; color: #0A192F; font-size: 15px; font-weight: bold; }
-  .dot { display: none; width: 7px; height: 7px; margin: 0 3px; border-radius: 50%; background: #93A8F4; animation: b 1s infinite; }
-  .dot:nth-child(2) { animation-delay: .15s } .dot:nth-child(3) { animation-delay: .3s }
-  @keyframes b { 0%, 80%, 100% { opacity: .25 } 40% { opacity: 1 } }
-  /* Quick view (2026-12-14): the last home page this phone saw, shown at once while Google loads the live one behind it. */
-  #qv { position: fixed; top: env(safe-area-inset-top, 0px); left: env(safe-area-inset-left, 0px); right: env(safe-area-inset-right, 0px);
-        bottom: 0; z-index: 4; background: #F8F9FA; display: none; transition: opacity .2s; }
-  #qv.on { display: block; } #qv.gone { opacity: 0; pointer-events: none; }
-  #qf { display: block; width: 100%; height: 100%; border: 0; background: #F8F9FA; pointer-events: none; }
-  #qc { position: absolute; inset: 0; cursor: pointer; -webkit-tap-highlight-color: transparent; }
-  #qHit { position: absolute; display: none; border-radius: 14px; background: rgba(30,64,175,.14); box-shadow: 0 0 0 2px #1E40AF inset; }
-  #qMsg { position: absolute; left: 50%; bottom: calc(18px + env(safe-area-inset-bottom, 0px)); transform: translateX(-50%); white-space: nowrap;
-          background: rgba(10,25,47,.92); color: #fff; font-size: 13px; padding: 7px 14px; border-radius: 18px; box-shadow: 0 4px 14px rgba(0,0,0,.18); }
-  #qMsg .dot { display: inline-block; background: #E9D9B4; width: 6px; height: 6px; margin: 0 2px; vertical-align: 1px; }
-  #tip { position: fixed; left: 10px; right: 10px; bottom: calc(10px + env(safe-area-inset-bottom, 0px)); max-width: 480px; margin: 0 auto;
-         display: none; align-items: center; gap: 10px; padding: 10px 12px; background: #0A192F; color: #fff; border-radius: 14px;
-         box-shadow: 0 6px 24px rgba(0,0,0,.25); font-size: 14px; line-height: 1.35; z-index: 4; }
-  #tip img { width: 36px; height: 36px; border-radius: 8px; flex: none; }
-  #tip .t { flex: 1; } #tip b { color: #E9D9B4; }
-  #tip button { border: 0; border-radius: 16px; padding: 8px 12px; font-size: 14px; font-weight: bold; cursor: pointer; }
-  #tipGo { background: #93A8F4; color: #0A192F; display: none; }
-  #tipX { background: transparent; color: #cfd8e3; font-size: 20px; padding: 4px 6px; }
+  html, body { margin: 0; min-height: 100%; background: #0A192F; color: #fff; -webkit-text-size-adjust: 100%;
+               font-family: "Inter", -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Arial, sans-serif; }
+  main { max-width: 420px; margin: 0 auto; min-height: 100vh; box-sizing: border-box; display: flex; flex-direction: column;
+         padding: calc(40px + env(safe-area-inset-top, 0px)) 24px calc(28px + env(safe-area-inset-bottom, 0px)); text-align: center; }
+  .logo { width: 220px; max-width: 70%; margin: 0 auto 28px; display: block; }
+  h1 { font-family: "Plus Jakarta Sans", "Inter", -apple-system, sans-serif; font-size: 26px; line-height: 1.25; margin: 0 0 12px; }
+  p { color: #C7D2FE; font-size: 16px; line-height: 1.55; margin: 0 0 22px; }
+  .url { display: inline-block; background: rgba(255,255,255,.08); border: 1px solid rgba(255,255,255,.18); border-radius: 12px;
+         padding: 10px 16px; font-size: 20px; font-weight: 700; letter-spacing: .2px; margin-bottom: 22px; color: #fff; }
+  .url b { color: #60A5FA; }
+  .go { display: block; background: #1E40AF; color: #fff; text-decoration: none; font-weight: 700; font-size: 18px;
+        padding: 16px; border-radius: 14px; box-shadow: 0 6px 18px rgba(30,64,175,.45); }
+  .go:active { transform: translateY(1px); }
+  .card { text-align: left; background: #F8F9FA; color: #0A192F; border-radius: 14px; padding: 16px 18px; margin-top: 26px; font-size: 15px; line-height: 1.55; }
+  .card h2 { font-size: 16px; margin: 0 0 8px; }
+  .card ol { margin: 0; padding-left: 20px; } .card li { margin: 3px 0; } .card small { color: #475569; }
+  .foot { margin-top: auto; padding-top: 28px; } .foot img { height: 34px; opacity: .85; }
 </style>
 </head>
 <body>
-<div id="wrap"><iframe id="f" name="edf" credentialless title="Nobatgy" allow="clipboard-write"></iframe></div>
-
-<div id="qv"><iframe id="qf" sandbox="" scrolling="no" tabindex="-1" aria-hidden="true" title=""></iframe><div id="qc"><div id="qHit"></div></div>
-  <div id="qMsg"><span class="dot"></span><span class="dot"></span><span class="dot"></span> <span id="qTxt">Updating</span></div></div>
-
-<div id="splash" title="Tap to skip">
-  <img id="sl" src="nobatgy-splash-en.svg" alt="Nobatgy">
-  <div id="sTag">Shift Management.</div>
-  <div id="spin" aria-label="Loading"></div>
-  <div id="sMsg"><div id="sTxt"></div><button id="retry" type="button">Retry</button></div>
-  <img id="sAsb" src="asbah-logo-white.svg" alt="Asbah">
-</div>
-
-<div id="tip" role="dialog" aria-label="Install the app">
-  <img src="app-icon-192.png" alt="">
-  <div class="t" id="tipT"></div>
-  <button id="tipGo" type="button">Install</button>
-  <button id="tipX" type="button" aria-label="Close">&times;</button>
-</div>
-
-<script>
-(function () {
-  /* The live ED web app (Google Apps Script). */
-  var EXEC = 'https://script.google.com/macros/s/AKfycbyFnGbEF_qwQvtQdI8HWPMtZnNjpuobWMCs83QQwho-x24oNP7iy33jb0o9bx5psivl/exec';
-  var KEY = 'dafhEdUser', f = document.getElementById('f'), sp = document.getElementById('splash');
-  var user = null; try { user = JSON.parse(localStorage.getItem(KEY) || 'null'); } catch (x) {}
-  if (!(user && user.id && user.tok)) user = null;
-
-  /* ---- Quick view (Asbah 2026-12-14, faster opening). After the home page shows, the ED page sends a picture of it
-         (its HTML without scripts) and where each tile is. The next time the app opens, that picture shows at once, in a
-         sandboxed frame that can run nothing, while the live page loads behind it. A tile tapped on the picture opens as
-         soon as the live page is ready. Kept only for the doctor who is logged in; removed at log out. ---- */
-  var SNAP = 'dafhEdSnap', qv = document.getElementById('qv'), qc = document.getElementById('qc'), qHit = document.getElementById('qHit');
-  var snap = null, qOn = false, want = null, page = null, quickT = 0;
-  try { snap = JSON.parse(localStorage.getItem(SNAP) || 'null'); } catch (x) {}
-  if (!(snap && user && snap.id === String(user.id) && typeof snap.h === 'string')) snap = null;
-  function quickOff() {
-    if (!qOn) return; qOn = false; clearTimeout(quickT); qv.classList.add('gone');
-    if (want && page) { try { page.w.postMessage({ ed: 'go', p: want }, page.o); } catch (x) {} }
-    want = null;
-    setTimeout(function () { qv.className = ''; document.getElementById('qf').removeAttribute('srcdoc'); }, 250);
-  }
-  if (snap) {
-    document.getElementById('qf').srcdoc = snap.h; qv.className = 'on'; qOn = true;
-    quickT = setTimeout(quickOff, 30000);                                          /* never longer than 30 s */
-    qc.addEventListener('click', function (e) {
-      var r = qv.getBoundingClientRect(), x = e.clientX - r.left, y = e.clientY - r.top, hit = null;
-      if (Math.abs((snap.w || 0) - r.width) <= 2) (snap.t || []).forEach(function (t) { if (x >= t.x && x <= t.x + t.w && y >= t.y && y <= t.y + t.h) hit = t; });
-      if (!hit) return;
-      want = hit.p;
-      qHit.style.cssText = 'display:block;left:' + hit.x + 'px;top:' + hit.y + 'px;width:' + hit.w + 'px;height:' + hit.h + 'px';
-      document.getElementById('qTxt').textContent = 'Opening';
-    });
-  }
-
-  /* ---- Opening (2026-12-14, Nobatgy splash): shown about 1 second each time the app opens. With a quick view of the
-         last home page it then fades to it; without one it stays until the first page has loaded. Tap to skip. ---- */
-  var sMsg = document.getElementById('sMsg');
-  var loaded = false, drawn = false, closed = false;
-  try { localStorage.removeItem('dafhEdSplash'); } catch (x) {}                     /* the old drawing video's "seen" mark */
-  function close() {
-    if (closed) return; closed = true; sp.classList.add('gone');
-    setTimeout(function () { sp.style.display = 'none'; }, 450);
-  }
-  function tryClose() { if (drawn && (loaded || (snap && navigator.onLine))) close(); }   /* offline: keep the 'No internet' message */
-  setTimeout(function () { drawn = true; tryClose(); }, 1000);
-  sp.addEventListener('click', function () { drawn = true; tryClose(); });
-
-  /* ---- Open the ED pages; show "no internet" instead of a blank screen. ---- */
-  function open() {
-    if (!navigator.onLine) {
-      document.getElementById('sTxt').textContent = 'No internet connection.';
-      document.getElementById('retry').style.display = 'block';
-      sMsg.className = ''; closed = false; sp.style.display = ''; sp.classList.remove('gone');
-      return;
-    }
-    document.getElementById('sTxt').textContent = '';
-    document.getElementById('retry').style.display = 'none';
-    started = true;
-    if (user && !viaGet) {                                  /* 2026-12-14: the login goes in the POST body (never the link), so the */
-      var fm = document.createElement('form');               /* home page comes back with its data in ONE trip to Google            */
-      fm.method = 'post'; fm.action = EXEC; fm.target = 'edf'; fm.style.display = 'none';
-      [['u', user.id], ['t', user.tok]].forEach(function (p) { var i = document.createElement('input'); i.type = 'hidden'; i.name = p[0]; i.value = String(p[1]); fm.appendChild(i); });
-      document.body.appendChild(fm); fm.submit(); document.body.removeChild(fm);
-    } else f.src = EXEC;
-  }
-  var started = false, viaGet = false, heard = false;
-  f.addEventListener('load', function () {
-    var blank = false; try { blank = f.contentWindow.location.href === 'about:blank'; } catch (x) {}
-    if (!started || blank) return;
-    loaded = true; sMsg.className = ''; tryClose();
-    setTimeout(function () {                                 /* the page never spoke: open it the normal way once */
-      if (heard) return;
-      if (user && !viaGet) { viaGet = true; loaded = false; open(); } else quickOff();
-    }, 8000);
-  });
-  document.getElementById('retry').onclick = function (e) { e.stopPropagation(); open(); };
-  window.addEventListener('online', function () { if (!loaded) open(); });
-  open();
-
-  /* ---- "Remember me": the ED page sends the login here, and asks for it when the app opens again.
-         Only Google Apps Script pages may talk to this bridge, and only the ones inside OUR frame (A5, 2026-12-11):
-         another Apps Script page (in another tab, or one that puts this app inside its own frame) gets no answer. ---- */
-  function okOrigin(o) { return /^https:\/\/[a-z0-9-]+-script\.googleusercontent\.com$/.test(o); }
-  function fromOurFrame(w) {
-    try {
-      for (var i = 0; w && i < 6; i++) {            /* the ED page sits 2-3 frames deep inside f */
-        if (w === f.contentWindow) return true;
-        if (w === w.parent) return false;
-        w = w.parent;
-      }
-    } catch (x) {}
-    return false;
-  }
-  window.addEventListener('message', function (e) {
-    var d = e.data;
-    if (window.top !== window.self) return;           /* never answer while this app is inside someone else's page */
-    if (!d || typeof d !== 'object' || !d.ed || !okOrigin(e.origin) || !fromOurFrame(e.source)) return;
-    heard = true; page = { w: e.source, o: e.origin };
-    try {
-      if (d.ed === 'snap') {
-        if (user && String(d.id) === String(user.id) && typeof d.h === 'string' && d.h.length < 800000) {
-          try { localStorage.setItem(SNAP, JSON.stringify({ id: String(d.id), h: d.h, t: Array.isArray(d.t) ? d.t.slice(0, 40) : [], w: +d.w || 0 })); } catch (x) {}
-        }
-        quickOff();
-        return;
-      }
-      if (d.ed === 'hello') {
-        var u = null; try { u = JSON.parse(localStorage.getItem(KEY) || 'null'); } catch (x) {}
-        e.source.postMessage({ ed: 'user', u: u }, e.origin);
-      } else if (d.ed === 'save' && d.u && d.u.id && d.u.tok) {
-        if (!user || String(user.id) !== String(d.u.id)) localStorage.removeItem(SNAP);   /* another doctor: no old picture */
-        user = { id: String(d.u.id), name: String(d.u.name || ''), tok: String(d.u.tok) };
-        localStorage.setItem(KEY, JSON.stringify(user));
-      } else if (d.ed === 'clear') {
-        localStorage.removeItem(KEY); localStorage.removeItem(SNAP); user = null; want = null; quickOff();
-      }
-    } catch (x) {}
-  });
-
-  /* ---- Install help: Android / Windows / Mac Chrome & Edge get an Install button; iPhone / iPad get the Share steps. ---- */
-  var standalone = (window.matchMedia && matchMedia('(display-mode: standalone)').matches) || navigator.standalone === true;
-  var ua = navigator.userAgent || '', ios = !/Android/.test(ua) && (/iPad|iPhone|iPod/.test(ua) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1));
-  var macSafari = !ios && /Macintosh/.test(ua) && /Version\/(1[7-9]|[2-9]\d)/.test(ua) && /Safari/.test(ua) && !/Chrome|Chromium|Edg|Firefox/.test(ua);
-  var tip = document.getElementById('tip'), tipT = document.getElementById('tipT'), go = document.getElementById('tipGo'), ask = null;
-  function hidden() { try { return Date.now() < +(localStorage.getItem('dafhEdTipOff') || 0); } catch (x) { return false; } }
-  function show(html, btn) { if (standalone || hidden()) return; tipT.innerHTML = html; go.style.display = btn ? 'inline-block' : 'none'; tip.style.display = 'flex'; }
-  document.getElementById('tipX').onclick = function () {
-    tip.style.display = 'none';
-    try { localStorage.setItem('dafhEdTipOff', String(Date.now() + 14 * 864e5)); } catch (x) {}
-  };
-  window.addEventListener('beforeinstallprompt', function (e) { e.preventDefault(); ask = e; show('<b>Install Nobatgy</b><br>Open it like an app from your home screen.', true); });
-  go.onclick = function () { if (!ask) return; ask.prompt(); ask.userChoice.then(function () { ask = null; tip.style.display = 'none'; }); };
-  window.addEventListener('appinstalled', function () { tip.style.display = 'none'; });
-  setTimeout(function () {
-    if (ios) show('<b>Install Nobatgy:</b> tap <b>Share</b> &#x2191;&#xFE0E; then <b>Add to Home Screen</b>.');
-    else if (macSafari) show('<b>Install Nobatgy:</b> choose <b>File &rsaquo; Add to Dock</b>.');
-  }, 2500);
-
-  if ('serviceWorker' in navigator) navigator.serviceWorker.register('sw.js').catch(function () {});
-})();
-</script>
+<main>
+  <img class="logo" src="nobatgy-splash-en.svg" alt="Nobatgy. Shift Management.">
+  <h1>This link doesn't work any more</h1>
+  <p>Nobatgy has moved to a new address. Your ID and password stay the same.</p>
+  <div class="url">nobatgy<b>.</b>app</div>
+  <a class="go" href="https://nobatgy.app/">Open the new Nobatgy</a>
+  <div class="card">
+    <h2>Add the new app to your home screen</h2>
+    <ol>
+      <li><b>iPhone:</b> open nobatgy.app in Safari, tap Share, then <b>Add to Home Screen</b>.</li>
+      <li><b>Android:</b> open nobatgy.app in Chrome, tap ⋮, then <b>Install app</b> or <b>Add to Home screen</b>.</li>
+    </ol>
+    <small>Then you can delete the old Nobatgy icon.</small>
+  </div>
+  <div class="foot"><img src="asbah-logo-white.svg" alt="Asbah"></div>
+</main>
 </body>
 </html>
